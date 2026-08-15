@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<title>CogniType — MBTI Cognitive Function Test</title>
+<style>
+:root{
+  --bg:#eee3d0; --card:#f8f1e5; --ink:#40382f; --muted:#796f63;
+  --accent:#8b7355; --accent2:#b59b78; --line:#d8c9b4; --white:#fffaf2;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+}
+.app{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.screen{width:min(900px,100%);display:none}
+.screen.active{display:block}
+.card{
+  background:rgba(248,241,229,.94); border:1px solid var(--line);
+  border-radius:28px; padding:clamp(28px,5vw,58px);
+  box-shadow:0 16px 45px rgba(74,57,38,.10);
+}
+.logo{letter-spacing:.08em;text-transform:uppercase;font-family:"DM Sans",sans-serif;font-size:13px;color:var(--accent);margin-bottom:22px}
+h1{font-size:clamp(42px,8vw,76px);line-height:.95;margin:0 0 24px}
+h2{font-size:clamp(30px,5vw,44px);margin:0 0 14px}
+p{font-size:18px;line-height:1.65;color:var(--muted)}
+.tagline{font-size:22px;max-width:650px;color:var(--ink)}
+button{
+  font:inherit; border:0; cursor:pointer; color:var(--white); background:var(--accent);
+  border-radius:999px; padding:15px 30px; font-size:17px;
+  transition:.18s transform,.18s background;
+}
+button:hover{transform:translateY(-2px);background:#735d45}
+button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;color:var(--muted)}
+.progress{height:7px;background:#dfd2bf;border-radius:10px;overflow:hidden;margin-bottom:42px}
+.progress>div{height:100%;background:var(--accent);transition:width .25s}
+.qnum{font-size:14px;letter-spacing:.1em;text-transform:uppercase}
+.question{font-size:clamp(25px,4vw,38px);line-height:1.25;margin:0 0 38px}
+.scale{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end}
+.scale label{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;min-height:55px;color:var(--muted);font-family:"DM Sans",sans-serif;font-size:13px;text-align:center}
+.scale input{appearance:none;border:2px solid var(--accent2);border-radius:50%;background:transparent;cursor:pointer;transition:.18s transform,.18s background,.18s box-shadow}
+.scale input:checked{background:var(--accent);box-shadow:inset 0 0 0 2px var(--card)}
+.scale label:nth-child(1) input,.scale label:nth-child(7) input{width:42px;height:42px}
+.scale label:nth-child(2) input,.scale label:nth-child(6) input{width:35px;height:35px}
+.scale label:nth-child(3) input,.scale label:nth-child(5) input{width:29px;height:29px}
+.scale label:nth-child(4) input{width:22px;height:22px}
+.scale label:nth-child(1) input:checked,.scale label:nth-child(7) input:checked{box-shadow:inset 0 0 0 3px var(--card)}
+.scale label:nth-child(2) input:checked,.scale label:nth-child(6) input:checked{box-shadow:inset 0 0 0 2px var(--card)}
+.scaleText{display:flex;justify-content:space-between;margin-top:13px;color:var(--muted);font-family:"DM Sans",sans-serif;font-size:13px}
+.nav{display:flex;justify-content:space-between;margin-top:38px;gap:12px}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.resultsHeader{text-align:center;margin-bottom:38px}
+.type{font-size:clamp(70px,15vw,120px);letter-spacing:.08em;margin:10px 0;color:var(--accent)}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:8px 14px;color:var(--muted);font-size:13px}
+.section{margin-top:34px;padding-top:30px;border-top:1px solid var(--line)}
+.rank{display:grid;grid-template-columns:54px 70px 1fr 100px;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #e2d7c6}
+.fn{font-size:20px;font-weight:bold}.bar{height:9px;background:#dfd2bf;border-radius:9px;overflow:hidden}.bar div{height:100%;background:var(--accent)}
+.explain{line-height:1.7;color:var(--muted);margin:7px 0 18px}
+.actions{text-align:center;margin-top:35px}
+.small{font-size:14px}
+@media(max-width:600px){
+ .app{padding:12px}.card{padding:25px 18px;border-radius:20px}
+ .scale{gap:3px}.scale input{width:25px;height:25px}
+ .rank{grid-template-columns:35px 48px 1fr 55px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <section id="lobby" class="screen active">
+    <div class="card">
+      <div class="logo">CogniType</div>
+      <h1>Understand<br>your mind.</h1>
+      <p class="tagline">This is the most accurate website to find out your MBTI.</p>
+      <p>Answer 24 statements using the 7-point scale. CogniType evaluates each cognitive function independently, then builds a valid MBTI cognitive-function stack from your results.</p>
+      <button id="startBtn">Start the test →</button>
+    </div>
+  </section>
+
+  <section id="quiz" class="screen">
+    <div class="card">
+      <div class="topbar"><span class="qnum" id="qnum"></span><span id="functionLabel"></span></div>
+      <div class="progress"><div id="progressFill"></div></div>
+      <h2 class="question" id="question"></h2>
+      <div class="scale" id="scale"></div>
+      <div class="scaleText"><span>Yes</span><span>Both are equal</span><span>No</span></div>
+      <div class="nav">
+        <button class="secondary" id="backBtn">← Back</button>
+        <button id="nextBtn" disabled>Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="results" class="screen">
+    <div class="card">
+      <div class="resultsHeader">
+        <div class="logo">Your CogniType result</div>
+        <div class="type" id="typeResult"></div>
+        <div class="badge" id="typeDescription"></div>
+        <p id="summary"></p>
+      </div>
+      <div class="section">
+        <h2>Function ranking</h2>
+        <p>Each function was evaluated only from its own three questions.</p>
+        <div id="ranking"></div>
+      </div>
+      <div class="section">
+        <h2>Why your top four fit</h2>
+        <div id="explanations"></div>
+      </div>
+      <div class="actions">
+        <button id="restartBtn">Take it again</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const questions = [
+  {f:"Ne", q:"Do you naturally think of several different possibilities before settling on one idea?"},
+  {f:"Ne", q:"Do you enjoy exploring new ideas, even if you never use them?"},
+  {f:"Ne", q:"Do you often connect seemingly unrelated ideas or concepts?"},
+  {f:"Ni", q:"Do you often have a strong sense of where a situation is heading?"},
+  {f:"Ni", q:"Do you focus on finding the deeper meaning behind events?"},
+  {f:"Ni", q:"Do you usually prefer one well-developed insight over many possibilities?"},
+  {f:"Se", q:"Do you notice changes in your surroundings almost immediately?"},
+  {f:"Se", q:"Do you enjoy acting in the moment rather than overthinking?"},
+  {f:"Se", q:"Do you learn best through direct experience?"},
+  {f:"Si", q:"Do you compare new experiences to what you've experienced before?"},
+  {f:"Si", q:"Do you trust methods that have been proven successful in the past?"},
+  {f:"Si", q:"Do you remember details from past events better than most people?"},
+  {f:"Ti", q:"Do you enjoy figuring out how things work through logical analysis?"},
+  {f:"Ti", q:"Do you question ideas that don't make logical sense, even if they're popular?"},
+  {f:"Ti", q:"Do you value internal consistency more than outside opinions?"},
+  {f:"Te", q:"Do you like organizing people or tasks to achieve goals efficiently?"},
+  {f:"Te", q:"Do you judge ideas by whether they produce practical results?"},
+  {f:"Te", q:"Do you prefer making decisions quickly once you have enough information?"},
+  {f:"Fi", q:"Do you make important decisions based on what feels true to your personal values?"},
+  {f:"Fi", q:"Would you rather stay true to yourself than fit in with others?"},
+  {f:"Fi", q:"Do you have a clear sense of what feels morally right or wrong to you?"},
+  {f:"Fe", q:"Do you naturally notice how other people are feeling?"},
+  {f:"Fe", q:"Do you try to maintain harmony when conflicts arise?"},
+  {f:"Fe", q:"Do you often adjust your behavior to make others feel comfortable?"}
+];
+
+const fnInfo = {
+ Ne:["Ne","Extraverted Intuition"], Ni:["Ni","Introverted Intuition"],
+ Se:["Se","Extraverted Sensing"], Si:["Si","Introverted Sensing"],
+ Te:["Te","Extraverted Thinking"], Ti:["Ti","Introverted Thinking"],
+ Fe:["Fe","Extraverted Feeling"], Fi:["Fi","Introverted Feeling"]
+};
+
+let current=0, answers=Array(24).fill(null);
+
+const $ = id => document.getElementById(id);
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");}
+function renderQuestion(){
+  const x=questions[current];
+  $("qnum").textContent=`Question ${current+1} of 24`;
+  $("functionLabel").textContent=fnInfo[x.f][1];
+  $("question").textContent=x.q;
+  $("progressFill").style.width=((current+1)/24*100)+"%";
+  $("scale").innerHTML="";
+  for(let v=1;v<=7;v++){
+    const label=document.createElement("label");
+    const input=document.createElement("input");
+    input.type="radio"; input.name="answer"; input.value=v;
+    if(answers[current]===v) input.checked=true;
+    input.addEventListener("change",()=>{answers[current]=v;$("nextBtn").disabled=false});
+    label.appendChild(input); label.appendChild(document.createTextNode(v));
+    $("scale").appendChild(label);
+  }
+  $("nextBtn").textContent=current===23?"See my result →":"Next →";
+  $("nextBtn").disabled=answers[current]===null;
+  $("backBtn").disabled=current===0;
+}
+$("startBtn").onclick=()=>{current=0;answers=Array(24).fill(null);show("quiz");renderQuestion()};
+$("backBtn").onclick=()=>{if(current>0){current--;renderQuestion()}};
+$("nextBtn").onclick=()=>{
+  if(answers[current]===null)return;
+  if(current<23){current++;renderQuestion()}else showResults();
+};
+$("restartBtn").onclick=()=>{current=0;answers=Array(24).fill(null);show("quiz");renderQuestion()};
+
+function supportLevel(vals){
+  // 7-point Likert: 1=strongly yes, 7=strongly no, 4=neutral.
+  // For the function's own statements, lower values support the function.
+  const supports=vals.map(v=>Math.max(0,4-v)); // 0 to 3
+  const contradictions=vals.map(v=>Math.max(0,v-4)); // 0 to 3
+  const strongCount=vals.filter(v=>v<=2).length;
+  const supportCount=vals.filter(v=>v<=3).length;
+  const contraCount=vals.filter(v=>v>=5).length;
+  const avg=supports.reduce((a,b)=>a+b,0)/3;
+  let level;
+  if(strongCount===3) level="Very strong";
+  else if(supportCount>=2 && contraCount===0) level="Strong";
+  else if(contraCount>=2) level="Weak";
+  else level="Moderate";
+
+  // Keep the visual bar consistent with the categorical strength.
+  // A function labeled Strong should never have a shorter bar than one
+  // labeled Moderate, and so on. The small adjustment preserves nuance
+  // within each category while guaranteeing the intended ordering.
+  const categoryBase = {
+    "Very strong": 88,
+    "Strong": 64,
+    "Moderate": 40,
+    "Weak": 12
+  }[level];
+  const categoryRange = {
+    "Very strong": 12,
+    "Strong": 20,
+    "Moderate": 20,
+    "Weak": 24
+  }[level];
+  const normalized = avg / 3;
+  const score = Math.min(100, categoryBase + normalized * categoryRange);
+
+  return {level,avg,score,vals};
+}
+
+function calc(){
+  const groups={};
+  Object.keys(fnInfo).forEach(f=>{
+    groups[f]=supportLevel(questions.map((x,i)=>x.f===f?answers[i]:null).filter(x=>x!==null));
+  });
+  return groups;
+}
+
+/*
+ Valid MBTI stacks, represented as dominant, auxiliary, tertiary, inferior.
+ This prevents simply picking the four highest functions.
+*/
+const stacks={
+ INTJ:["Ni","Te","Fi","Se"], INFJ:["Ni","Fe","Ti","Se"],
+ INTP:["Ti","Ne","Si","Fe"], ISTP:["Ti","Se","Ni","Fe"],
+ ENTJ:["Te","Ni","Se","Fi"], ESTJ:["Te","Si","Ne","Fi"],
+ ENTP:["Ne","Ti","Fe","Si"], ENFP:["Ne","Fi","Te","Si"],
+ ISFJ:["Si","Fe","Ti","Ne"], ISTJ:["Si","Te","Fi","Ne"],
+ ESFJ:["Fe","Si","Ne","Ti"], ESTP:["Se","Ti","Fe","Ni"],
+ ISFP:["Fi","Se","Ni","Te"], INFP:["Fi","Ne","Si","Te"],
+ ENFJ:["Fe","Ni","Se","Ti"], ESFP:["Se","Fi","Te","Ni"]
+};
+
+function determineType(scores){
+  let best=null;
+  for(const [type,stack] of Object.entries(stacks)){
+    const vals=stack.map(f=>scores[f].score);
+    // Weighted stack fit: dominant matters most, then auxiliary, tertiary, inferior.
+    const weights=[4,3,2,1];
+    let fit=vals.reduce((sum,v,i)=>sum+v*weights[i],0);
+    // Small coherence bonus: valid stacks whose functions are relatively strong overall.
+    fit += (vals[0]+vals[1])*0.08;
+    if(!best || fit>best.fit) best={type,stack,fit};
+  }
+  return best;
+}
+
+function levelColorText(level){return level}
+
+function showResults(){
+  const scores=calc(), result=determineType(scores);
+  $("typeResult").textContent=result.type;
+  const desc={
+    INTJ:"Strategic · Insightful · Independent", INFJ:"Insightful · Empathetic · Purposeful",
+    INTP:"Analytical · Curious · Precise", ISTP:"Practical · Analytical · Independent",
+    ENTJ:"Strategic · Decisive · Goal-focused", ESTJ:"Organized · Practical · Direct",
+    ENTP:"Inventive · Analytical · Explorative", ENFP:"Curious · Values-driven · Imaginative",
+    ISFJ:"Supportive · Reliable · Detail-aware", ISTJ:"Practical · Structured · Reliable",
+    ESFJ:"Supportive · Organized · People-aware", ESTP:"Action-oriented · Practical · Adaptable",
+    ISFP:"Values-driven · Present-focused · Flexible", INFP:"Values-driven · Imaginative · Reflective",
+    ENFJ:"People-focused · Insightful · Organized", ESFP:"Present-focused · Warm · Adaptable"
+  };
+  $("typeDescription").textContent=desc[result.type]||"MBTI type";
+  $("summary").textContent=`Your most likely type is ${result.type}, based on the valid cognitive-function stack ${result.stack.join(" → ")}.`;
+
+  const sorted=Object.entries(scores).sort((a,b)=>b[1].score-a[1].score);
+  $("ranking").innerHTML=sorted.map(([f,s],i)=>`
+    <div class="rank">
+      <div>${i+1}</div><div class="fn">${f}</div>
+      <div class="bar"><div style="width:${s.score}%"></div></div>
+      <div>${s.level}</div>
+    </div>`).join("");
+
+  $("explanations").innerHTML=result.stack.map((f,i)=>{
+    const vals=questions.map((x,j)=>x.f===f?answers[j]:null).filter(v=>v!==null);
+    const qs=questions.filter(x=>x.f===f);
+    const responseText=vals.map(v=>`${v}/7`).join(", ");
+    const position=["Dominant","Auxiliary","Tertiary","Inferior"][i];
+    return `<div>
+      <h3>${position}: ${f} — ${fnInfo[f][1]}</h3>
+      <p class="explain">${explainFunction(f, vals, qs)} Your responses for this function were <strong>${responseText}</strong>, giving it a <strong>${scores[f].level.toLowerCase()}</strong> rating.</p>
+    </div>`;
+  }).join("");
+  show("results");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function explainFunction(f,vals,qs){
+  const names={
+    Ne:"Your answers point toward exploring alternatives, new ideas, and connections between concepts.",
+    Ni:"Your answers point toward pattern-seeking, deeper meaning, and converging on a developed insight.",
+    Se:"Your answers point toward immediate awareness, present-moment action, and learning through direct experience.",
+    Si:"Your answers point toward using past experience, familiar methods, and remembered details as reference points.",
+    Ti:"Your answers point toward internal logical analysis, questioning inconsistencies, and valuing logical coherence.",
+    Te:"Your answers point toward organizing action around goals, practical results, and efficient decision-making.",
+    Fi:"Your answers point toward personal values, authenticity, and an internally felt sense of right and wrong.",
+    Fe:"Your answers point toward awareness of others' feelings, harmony, and adapting behavior to social needs."
+  };
+  return names[f];
+}
+</script>
+</body>
+</html>
